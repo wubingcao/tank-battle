@@ -18,7 +18,7 @@ canvas { display: block; border: 2px solid #333; cursor: crosshair; }
 <body>
 <div id="controls">
   WASD/Arrows: Move &nbsp;|&nbsp; Mouse: Aim &nbsp;|&nbsp; Click/Space: Shoot &nbsp;|&nbsp;
-  <b style="color:#4af">E / Right-click</b>: Bomb &nbsp;|&nbsp; [ ]: Speed &nbsp;|&nbsp; R: Menu
+  <b style="color:#4af">E / Right-click</b>: Bomb &nbsp;|&nbsp; [ ]: Speed &nbsp;|&nbsp; ESC: Pause &nbsp;|&nbsp; R: Menu
 </div>
 <canvas id="c"></canvas>
 <script>
@@ -64,6 +64,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'BracketRight') adjustSpeed(+0.25);
   if (e.code === 'KeyR') onR();
   if (e.code === 'KeyE') deployBomb();
+  if (e.code === 'Escape') togglePause();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 canvas.addEventListener('mousemove', e => {
@@ -122,6 +123,10 @@ function startGame(dk) {
 }
 
 function onR() { if (phase==='playing') phase='menu'; }
+function togglePause() {
+  if (phase!=='playing'||gs.over) return;
+  gs.paused = !gs.paused;
+}
 
 // ── Math helpers ──────────────────────────────────────────────────────────
 const wrap = a => { while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; };
@@ -285,6 +290,9 @@ function update() {
     if(mouse.clicked||mouse.rclicked){mouse.clicked=false;mouse.rclicked=false;phase='menu';}
     return;
   }
+
+  // Paused
+  if(gs.paused){ mouse.rclicked=false; mouse.clicked=false; return; }
 
   // Bomb via right-click
   if(mouse.rclicked){ mouse.rclicked=false; deployBomb(); }
@@ -850,6 +858,14 @@ function drawHUD() {
   }
 }
 
+function drawPaused() {
+  ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.font='bold 60px monospace'; ctx.textAlign='center';
+  ctx.fillText('PAUSED',W/2,H/2-20);
+  ctx.fillStyle='#aaa'; ctx.font='18px monospace';
+  ctx.fillText('Press  ESC  to resume',W/2,H/2+30);
+}
+
 function drawGameOver() {
   ctx.fillStyle='rgba(0,0,0,0.82)'; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#f33'; ctx.font='bold 68px monospace'; ctx.textAlign='center';
@@ -909,6 +925,7 @@ function draw() {
   if(player.alive||player.invTimer>0) drawTank(player,true);
   drawHUD();
   if(gs.over) drawGameOver();
+  if(gs.paused) drawPaused();
 }
 
 function loop(){ update(); draw(); requestAnimationFrame(loop); }
